@@ -23,7 +23,7 @@ body[data-m=half]{--c:#2ba7ea;--ct:#0b1a3a}
 h1{font:400 clamp(27px,4vw,38px)/1.2 var(--display);color:var(--navy)}
 #stamp{font-size:14px;color:var(--soft)}
 /* 크기 고르기 */
-.tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .tabs button{border:1.5px solid #b9c3da;background:#fff;border-radius:8px;padding:11px 12px;text-align:left;cursor:pointer;line-height:1.35}
 .tabs b{display:flex;align-items:center;gap:7px;font-size:17px;color:var(--navy)}
 .tabs b::before{content:'';width:12px;height:12px;border-radius:3px;background:var(--d);flex:none}
@@ -45,6 +45,8 @@ h1{font:400 clamp(27px,4vw,38px)/1.2 var(--display);color:var(--navy)}
 .floor{isolation:isolate}
 .u.on{color:var(--ct)}
 .u.on::before{background:var(--c)}
+.u.on.hf:not(.pick){color:#0b1a3a}
+.u.on.hf:not(.pick)::before{background:#2ba7ea}
 .u.on:hover::before{filter:brightness(1.12)}
 .u.pick::before{inset:-1px;background:var(--navy);box-shadow:0 0 0 3px var(--yellow)}
 .u.pick{color:#fff;z-index:2}
@@ -75,8 +77,8 @@ h1{font:400 clamp(27px,4vw,38px)/1.2 var(--display);color:var(--navy)}
 .shade{display:none}
 @media(max-width:900px){
   .page{grid-template-columns:minmax(0,1fr);padding:18px 12px 110px;gap:14px}
-  .tabs{gap:5px}
-  .tabs button{padding:9px 4px;text-align:center}
+  .tabs{gap:4px}
+  .tabs button{padding:9px 1px;text-align:center}
   .tabs b{font-size:14px;flex-direction:column;gap:4px}
   .tabs span{font-size:13px}
   .board{padding:12px 8px 14px}
@@ -89,7 +91,7 @@ h1{font:400 clamp(27px,4vw,38px)/1.2 var(--display);color:var(--navy)}
 }
 </style>
 </head>
-<body data-m="single">
+<body data-m="all">
 <header class="top"><div class="wrap">
   <a class="logo" href="index.html">파크스 <small>무인셀프창고</small></a>
   <nav aria-label="주 메뉴"><a href="index.html#size">크기·요금</a><a href="index.html#how">이용 방법</a><a href="index.html#faq">자주 묻는 질문</a><a href="index.html#visit">오시는 길</a></nav>
@@ -102,7 +104,7 @@ h1{font:400 clamp(27px,4vw,38px)/1.2 var(--display);color:var(--navy)}
   <section class="board" aria-label="파크스 1호점 배치도">
     <p class="lead" id="lead"></p>
     <div id="map"></div>
-    <div class="key"><span><i style="background:var(--c)"></i>고를 수 있는 칸</span><span><i style="background:#e4e8f0"></i><span id="key2">사용 중</span></span><span><i style="background:repeating-linear-gradient(45deg,#c3ccdb 0 4px,#dfe4ed 4px 8px)"></i>기둥</span></div>
+    <div class="key"><span><i style="background:var(--c)"></i><span id="key1">고를 수 있는 칸</span></span><span id="keyh" hidden><i style="background:#2ba7ea"></i>빈 하프룸</span><span><i style="background:#e4e8f0"></i><span id="key2">사용 중</span></span><span><i style="background:repeating-linear-gradient(45deg,#c3ccdb 0 4px,#dfe4ed 4px 8px)"></i>기둥</span></div>
   </section>
   <aside class="side" id="side" aria-live="polite"></aside>
 </main>
@@ -113,28 +115,28 @@ h1{font:400 clamp(27px,4vw,38px)/1.2 var(--display);color:var(--navy)}
 <script>
 {
   const $ = id => document.getElementById(id);
-  const ORDER = ['single', 'double', 'triple', 'quad', 'half'];
-  const DOT = { single: '#1340b0', double: '#f5a800', triple: '#7440d4', quad: '#d23a3a', half: '#2ba7ea' };
-  let free = null, counts = null, mode = 'single', runs = [], pick = null, term = 1;
+  const ORDER = ['all', 'single', 'double', 'triple', 'quad', 'half'];   // all: 원룸과 하프룸을 함께 (첫 화면)
+  const DOT = { all: 'linear-gradient(90deg,#1340b0 50%,#2ba7ea 50%)', single: '#1340b0', double: '#f5a800', triple: '#7440d4', quad: '#d23a3a', half: '#2ba7ea' };
+  let free = null, counts = null, mode = 'all', runs = [], pick = null, term = 1;
   const fromHash = () => { const h = location.hash.slice(1); return ORDER.includes(h) ? h : null; };
   mode = fromHash() || mode;
-  const multi = () => SIZES[mode].cells > 1;
+  const multi = () => mode !== 'all' && SIZES[mode].cells > 1;
   const calls = `<div class="calls"><a class="btn line" href="tel:${PARKS.phone}">전화</a><a class="btn line" href="sms:${PARKS.phone}">문자</a><a class="btn line" href="${PARKS.kakao}" target="_blank" rel="noopener">카카오톡</a></div>`;
 
   function tabs() {
     $('tabs').innerHTML = ORDER.map(k => {
-      const n = counts && counts[k];
-      const t = !counts ? '확인 중' : SIZES[k].cells > 1 ? (n ? '상담 후 배치' : '자리 문의') : `${n}칸`;
-      return `<button type="button" data-k="${k}" aria-pressed="${k === mode}" style="--d:${DOT[k]}"><b>${SIZES[k].name}</b><span>${t}</span></button>`;
+      const all = k === 'all', n = counts && (all ? counts.single + counts.half : counts[k]);
+      const t = !counts ? '확인 중' : !all && SIZES[k].cells > 1 ? (n ? '상담 후 배치' : '자리 문의') : `${n}칸`;
+      return `<button type="button" data-k="${k}" aria-pressed="${k === mode}" style="--d:${DOT[k]}"><b>${all ? '전체' : SIZES[k].name}</b><span>${t}</span></button>`;
     }).join('');
   }
   function cell(id) {
     const f = free && free[id] === true;
     let on = false;
     if (multi()) on = runs.some(r => r.includes(id));
-    else on = f && isHalf(id) === (mode === 'half');
+    else on = f && (mode === 'all' || isHalf(id) === (mode === 'half'));
     const sel = pick && pick.includes(id);
-    return { cls: (on ? 'on ' : '') + (sel ? 'pick' : ''), html: id, label: `${id} ${f ? '비어 있음' : '사용 중'}` };
+    return { cls: (on ? 'on ' : '') + (isHalf(id) ? 'hf ' : '') + (sel ? 'pick' : ''), html: id, label: `${id} ${f ? '비어 있음' : '사용 중'}` };
   }
   function map() {
     document.body.dataset.m = mode;
@@ -143,8 +145,10 @@ h1{font:400 clamp(27px,4vw,38px)/1.2 var(--display);color:var(--navy)}
     const s = SIZES[mode];
     $('lead').innerHTML = !free ? '배치도를 불러오고 있습니다.' :
       multi() ? (runs.length ? `<strong>${s.name}</strong>(${s.dim})으로 넓힐 수 있는 자리입니다. 색칠된 칸을 눌러 보세요.` : `지금은 <strong>${s.name}</strong>으로 이어 쓸 빈자리가 없습니다. 연락 주시면 가능한 방법을 알려 드립니다.`)
+      : mode === 'all' ? `지금 <strong>원룸 ${counts.single}칸, 하프룸 ${counts.half}칸</strong>이 비어 있습니다. 색칠된 칸을 눌러 보세요.`
       : counts[mode] ? `<strong>${s.name}</strong> ${s.dim}, 월 ${won(s.price[1])}부터. 색칠된 칸을 눌러 보세요.` : `지금은 비어 있는 <strong>${s.name}</strong>이 없습니다. 연락 주시면 빈자리가 날 때 알려 드립니다.`;
-    $('key2').textContent = multi() ? '해당 없음' : mode === 'half' ? '사용 중이거나 원룸' : '사용 중이거나 하프룸';
+    $('key1').textContent = mode === 'all' ? '빈 원룸' : '고를 수 있는 칸'; $('keyh').hidden = mode !== 'all';
+    $('key2').textContent = mode === 'all' ? '사용 중' : multi() ? '해당 없음' : mode === 'half' ? '사용 중이거나 원룸' : '사용 중이거나 하프룸';
   }
   function priceButtons(k) {
     return `<div class="terms" role="group" aria-label="이용 기간">${TERMS.map(t => `<button type="button" data-t="${t}" aria-pressed="${t === term}"><b>${t}개월</b>${won(SIZES[k].price[t])}</button>`).join('')}</div>`;
