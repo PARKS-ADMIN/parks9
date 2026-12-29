@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://parks9.com/sitemap.xml
