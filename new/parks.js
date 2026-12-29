@@ -1,7 +1,7 @@
 /* 파크스 공통 설정과 배치도 — index.html, map.html, admin.html 이 함께 씁니다.
    요금, 전화번호, 배치도를 바꿀 때는 이 파일만 고치면 세 페이지에 모두 반영됩니다. */
 const PARKS = {
-  version: 'v3.0',
+  version: 'v3.1',
   url: 'https://zsiklzhtotlaozuxdumb.supabase.co',
   key: 'sb_publishable_y1jh83wxGBH6Xp0PcIxhwQ_Kr03Ibeb',
   phone: '010-6464-1666',
