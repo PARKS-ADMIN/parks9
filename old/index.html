@@ -510,8 +510,8 @@ async function loadSheetData(){
     rows.forEach(r=>{
       if(!r.unit_no) return;
       const id=String(r.unit_no).trim();
-      // 상태: DB의 status가 '사용중'이면 active, 아니면 avail
-      newStatus[id] = (r.status==='사용중') ? 'active' : 'avail';
+      // 상태: DB의 status가 '이용가능'이면 avail, 아니면 active
+      newStatus[id] = (!r.status || r.status==='이용가능') ? 'avail' : 'active'; // 예약·청소 중인 칸도 빈칸으로 보이지 않게
     });
     if(Object.keys(newStatus).length>0){
       UNIT_STATUS=newStatus;
